@@ -1,0 +1,326 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Super-admin authorization record managed solely from Firebase Console.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "level": { "type": "string", "enum": ["superadmin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "level"]
+    },
+    "SchoolSettings": {
+      "title": "SchoolSettings",
+      "description": "Global school configuration including approved email domains and active semester.",
+      "type": "object",
+      "properties": {
+        "schoolName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "activeTerm": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "approvedDomains": { "type": "array", "description": "Approved institutional email domains (max 25)" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 }
+      },
+      "required": ["schoolName", "activeTerm", "approvedDomains", "updatedAt", "updatedBy"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Non-PII directory profile and role status for a student or staff member.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "emailDomain": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["student", "staff"] },
+        "verified": { "type": "boolean" },
+        "suspended": { "type": "boolean" },
+        "muted": { "type": "boolean" },
+        "school": { "type": "string", "maxLength": 120 },
+        "department": { "type": "string", "maxLength": 100 },
+        "currentLevel": { "type": "string", "maxLength": 32 },
+        "academicId": { "type": "string", "maxLength": 64 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "emailDomain", "role", "verified", "suspended", "muted", "createdAt", "updatedAt"]
+    },
+    "UserPrivateContact": {
+      "title": "UserPrivateContact",
+      "description": "Isolated PII contact record containing user email and parent/guardian details.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "parentName": { "type": "string", "maxLength": 100 },
+        "parentEmail": { "type": "string", "maxLength": 200 },
+        "parentPhone": { "type": "string", "maxLength": 32 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "CourseClass": {
+      "title": "CourseClass",
+      "description": "Academic course/class with lecturer ownership, schedule, and broadcast settings.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "department": { "type": "string", "maxLength": 100 },
+        "semester": { "type": "string", "maxLength": 80 },
+        "lecturerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "lecturerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "venue": { "type": "string", "maxLength": 120 },
+        "meetLink": { "type": "string", "maxLength": 300 },
+        "chatSpaceName": { "type": "string", "maxLength": 200 },
+        "broadcastOnly": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "scheduleSummary": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "title", "lecturerId", "lecturerName", "broadcastOnly", "isActive", "createdAt", "updatedAt"]
+    },
+    "ClassMember": {
+      "title": "ClassMember",
+      "description": "Enrolled student membership record for a specific class.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "classId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "lecturerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "academicId": { "type": "string", "maxLength": 64 },
+        "studentEmail": { "type": "string", "maxLength": 200 },
+        "parentName": { "type": "string", "maxLength": 100 },
+        "parentEmail": { "type": "string", "maxLength": 200 },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "classId", "lecturerId", "displayName", "joinedAt"]
+    },
+    "ChannelMessage": {
+      "title": "ChannelMessage",
+      "description": "WhatsApp-style class channel message, announcement, or Google Workspace material.",
+      "type": "object",
+      "properties": {
+        "classId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "senderId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "senderRole": { "type": "string", "enum": ["student", "staff", "admin"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "type": { "type": "string", "enum": ["announcement", "material", "chat"] },
+        "attachmentTitle": { "type": "string", "maxLength": 160 },
+        "attachmentUrl": { "type": "string", "maxLength": 500 },
+        "attachmentKind": { "type": "string", "enum": ["none", "doc", "slides", "form", "meet", "link"] },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classId", "senderId", "senderName", "senderRole", "text", "type", "attachmentKind", "pinned", "createdAt"]
+    },
+    "ClassSession": {
+      "title": "ClassSession",
+      "description": "Scheduled lecture session with live check-in state and hashed 4-digit code.",
+      "type": "object",
+      "properties": {
+        "classId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "lecturerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "topic": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "date": { "type": "string", "maxLength": 32 },
+        "startTime": { "type": "string", "maxLength": 16 },
+        "endTime": { "type": "string", "maxLength": 16 },
+        "venue": { "type": "string", "maxLength": 140 },
+        "meetLink": { "type": "string", "maxLength": 300 },
+        "calendarEventId": { "type": "string", "maxLength": 200 },
+        "checkInCodeHash": { "type": "string", "maxLength": 128 },
+        "isOpen": { "type": "boolean" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classId", "lecturerId", "topic", "date", "startTime", "endTime", "isOpen", "createdAt", "updatedAt"]
+    },
+    "SessionSecretCode": {
+      "title": "SessionSecretCode",
+      "description": "Lecturer-only plaintext 4-digit check-in code for projection/QR generation.",
+      "type": "object",
+      "properties": {
+        "lecturerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "checkInCode": { "type": "string", "minLength": 4, "maxLength": 12 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["lecturerId", "checkInCode", "updatedAt"]
+    },
+    "SessionAttendance": {
+      "title": "SessionAttendance",
+      "description": "Student check-in attendance record verified against session hash and expiry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "classId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "sessionId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "lecturerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "academicId": { "type": "string", "maxLength": 64 },
+        "submittedCodeHash": { "type": "string", "minLength": 8, "maxLength": 128 },
+        "checkedInAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "classId", "sessionId", "lecturerId", "studentName", "submittedCodeHash", "checkedInAt"]
+    },
+    "Assignment": {
+      "title": "Assignment",
+      "description": "Course assignment or Google Form quiz with strict due date/time.",
+      "type": "object",
+      "properties": {
+        "classId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "classCode": { "type": "string", "maxLength": 24 },
+        "lecturerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "docUrl": { "type": "string", "maxLength": 400 },
+        "formUrl": { "type": "string", "maxLength": 400 },
+        "dueDateTime": { "type": "string", "maxLength": 64 },
+        "maxScore": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classId", "classCode", "lecturerId", "title", "dueDateTime", "maxScore", "isActive", "createdAt", "updatedAt"]
+    },
+    "AssignmentSubmission": {
+      "title": "AssignmentSubmission",
+      "description": "Student assignment submission linked to a specific assignment.",
+      "type": "object",
+      "properties": {
+        "assignmentId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "classId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "lecturerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "studentId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "academicId": { "type": "string", "maxLength": 64 },
+        "responseUrl": { "type": "string", "maxLength": 500 },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["submitted", "graded"] },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["assignmentId", "classId", "lecturerId", "studentId", "studentName", "status", "submittedAt", "updatedAt"]
+    },
+    "GradeRecord": {
+      "title": "GradeRecord",
+      "description": "CA, assignment, or exam score record with publication and parent alert status.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "classId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "classCode": { "type": "string", "maxLength": 24 },
+        "lecturerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "assignmentId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "assessmentType": { "type": "string", "enum": ["assignment", "ca", "exam"] },
+        "score": { "type": "number" },
+        "maxScore": { "type": "number" },
+        "feedback": { "type": "string", "maxLength": 1000 },
+        "published": { "type": "boolean" },
+        "parentNotified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentName", "classId", "classCode", "lecturerId", "title", "assessmentType", "score", "maxScore", "published", "parentNotified", "createdAt", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "In-app alert for newly scheduled classes, deadlines, announcements, and published grades.",
+      "type": "object",
+      "properties": {
+        "recipientId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "classId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "kind": { "type": "string", "enum": ["schedule", "assignment", "grade", "announcement", "system"] },
+        "read": { "type": "boolean" },
+        "emailDispatched": { "type": "boolean" },
+        "createdBy": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientId", "title", "body", "kind", "read", "emailDispatched", "createdBy", "createdAt"]
+    },
+    "LevelProgressionEntry": {
+      "title": "LevelProgressionEntry",
+      "description": "Tracks student academic level progression across semesters.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "fromLevel": { "type": "string", "maxLength": 32 },
+        "toLevel": { "type": "string", "maxLength": 32 },
+        "academicTerm": { "type": "string", "maxLength": 80 },
+        "changedBy": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "recordedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fromLevel", "toLevel", "academicTerm", "changedBy", "recordedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Admin authorization docs locked from client writes."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SchoolSettings" },
+      "description": "School settings including approved email domains and active semester."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Non-PII user directory profile with role, school, department, currentLevel, and verification status."
+    },
+    "/users/{userId}/levelHistory/{entryId}": {
+      "schema": { "$ref": "#/entities/LevelProgressionEntry" },
+      "description": "Student level progression audit trail."
+    },
+    "/users/{userId}/private/contact": {
+      "schema": { "$ref": "#/entities/UserPrivateContact" },
+      "description": "Isolated PII contact info (email and parent/guardian contact)."
+    },
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/CourseClass" },
+      "description": "Academic course channels and schedules."
+    },
+    "/classes/{classId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/ClassMember" },
+      "description": "Enrolled student membership subcollection."
+    },
+    "/classes/{classId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/ChannelMessage" },
+      "description": "WhatsApp-style class announcements, materials, and discussions."
+    },
+    "/classes/{classId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ClassSession" },
+      "description": "Scheduled lecture sessions and live check-in state."
+    },
+    "/classes/{classId}/sessions/{sessionId}/secret/code": {
+      "schema": { "$ref": "#/entities/SessionSecretCode" },
+      "description": "Lecturer-only plaintext check-in code."
+    },
+    "/classes/{classId}/sessions/{sessionId}/attendance/{studentUid}": {
+      "schema": { "$ref": "#/entities/SessionAttendance" },
+      "description": "Student attendance check-in records."
+    },
+    "/assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/Assignment" },
+      "description": "Course assignments and linked Google Forms/Docs."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/AssignmentSubmission" },
+      "description": "Student assignment submissions."
+    },
+    "/grades/{gradeId}": {
+      "schema": { "$ref": "#/entities/GradeRecord" },
+      "description": "Student assignment, CA, and exam grades."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "User notifications for classes, assignments, and grades."
+    }
+  }
+}

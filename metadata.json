@@ -1,0 +1,6 @@
+{
+  "name": "SKOOL GRID",
+  "description": "Academic operations platform with role-routed Staff, Student, and Admin portals, live class check-ins, course channels, grading alerts, and Google Workspace integration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
