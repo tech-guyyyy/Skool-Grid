@@ -3,6 +3,7 @@ import { User } from 'firebase/auth';
 import { doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import { AdminPortal } from './components/AdminPortal';
 import { AuthOnboardingView } from './components/AuthOnboardingView';
+import { DemoWorkspace } from './components/DemoWorkspace';
 import { StaffPortal } from './components/StaffPortal';
 import { StudentPortal } from './components/StudentPortal';
 import { WorkspaceConfirmModal } from './components/WorkspaceConfirmModal';
@@ -39,6 +40,7 @@ export default function App() {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [schoolSettings, setSchoolSettings] = useState<SchoolSettings>(DEFAULT_SETTINGS);
+  const [demoMode, setDemoMode] = useState(false);
 
   // Admin portal view toggle (admins can inspect Staff or Student portals too)
   const [adminViewMode, setAdminViewMode] = useState<'admin' | 'staff' | 'student'>('admin');
@@ -170,6 +172,10 @@ export default function App() {
     []
   );
 
+  if (demoMode) {
+    return <DemoWorkspace onExitDemo={() => setDemoMode(false)} />;
+  }
+
   if (!authReady || (firebaseUser && profileLoading)) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
@@ -189,6 +195,7 @@ export default function App() {
         isAdminUser={isAdminUser}
         onGoogleSignIn={handleGoogleSignIn}
         onSignOut={handleSignOut}
+        onEnterDemo={() => setDemoMode(true)}
         onProfileCreated={() => {
           // Live listener on users/{uid} automatically transitions the view
         }}

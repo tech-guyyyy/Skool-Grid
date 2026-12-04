@@ -9,8 +9,9 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { Check, Lock, Search, ShieldAlert, UserCheck, UserX, Volume2, VolumeX } from 'lucide-react';
+import { Check, Database, Lock, Search, ShieldAlert, UserCheck, UserX, Volume2, VolumeX } from 'lucide-react';
 import { db } from '../firebase';
+import { seedFirestoreDemoData } from '../services/firestoreDemoSeeder';
 import {
   CourseClass,
   SchoolSettings,
@@ -50,6 +51,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [activeTerm, setActiveTerm] = useState(schoolSettings.activeTerm);
   const [domainsInput, setDomainsInput] = useState(schoolSettings.approvedDomains.join(', '));
   const [savingSettings, setSavingSettings] = useState(false);
+  const [seedingDemo, setSeedingDemo] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -424,26 +426,56 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             </button>
           </form>
 
-          <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-            <div className="flex items-center gap-2 text-slate-900">
-              <Lock className="w-4 h-4 text-emerald-700" />
-              <h2 className="text-base font-semibold">Firestore Admin Reset Control</h2>
+          <div className="lg:col-span-5 space-y-6">
+            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+              <div className="flex items-center gap-2 text-slate-900">
+                <Lock className="w-4 h-4 text-emerald-700" />
+                <h2 className="text-base font-semibold">Firestore Admin Reset Control</h2>
+              </div>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                The <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">/admins/{'{uid}'}</code>{' '}
+                collection is strictly locked from all client SDK writes in{' '}
+                <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">firestore.rules</code>.
+              </p>
+              <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-2">
+                <p className="font-semibold flex items-center gap-1.5">
+                  <ShieldAlert className="w-4 h-4 text-amber-700" />
+                  Emergency Ownership Reset Procedure
+                </p>
+                <p>
+                  To grant, transfer, or revoke Super-Admin access, open Firebase Console → Firestore
+                  Database → <span className="font-mono">admins</span> collection and add or delete
+                  the target user UID document, or update Firestore Security Rules directly.
+                </p>
+              </div>
             </div>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              The <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">/admins/{'{uid}'}</code>{' '}
-              collection is strictly locked from all client SDK writes in{' '}
-              <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">firestore.rules</code>.
-            </p>
-            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-2">
-              <p className="font-semibold flex items-center gap-1.5">
-                <ShieldAlert className="w-4 h-4 text-amber-700" />
-                Emergency Ownership Reset Procedure
+
+            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
+              <div className="flex items-center gap-2 text-slate-900">
+                <Database className="w-4 h-4 text-emerald-700" />
+                <h2 className="text-base font-semibold">Populate Live Firestore Demo Feed</h2>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Writes sample FUTMINNA courses (CPT 311, CPT 313), live check-in session (code 4829),
+                channel announcements, and an assignment directly into Firestore.
               </p>
-              <p>
-                To grant, transfer, or revoke Super-Admin access, open Firebase Console → Firestore
-                Database → <span className="font-mono">admins</span> collection and add or delete
-                the target user UID document, or update Firestore Security Rules directly.
-              </p>
+              <button
+                type="button"
+                disabled={seedingDemo}
+                onClick={() => {
+                  setSeedingDemo(true);
+                  void seedFirestoreDemoData(currentUser)
+                    .then((res) =>
+                      setNotice(
+                        `Seeded ${res.coursesCreated} live demo courses and check-in code ${res.code} into Firestore.`
+                      )
+                    )
+                    .finally(() => setSeedingDemo(false));
+                }}
+                className="w-full px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-60"
+              >
+                {seedingDemo ? 'Seeding Firestore...' : 'Seed Demo Courses & Feed to Firestore'}
+              </button>
             </div>
           </div>
         </div>

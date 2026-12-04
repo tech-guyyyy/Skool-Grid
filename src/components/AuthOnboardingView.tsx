@@ -6,6 +6,7 @@ import {
   GraduationCap,
   KeyRound,
   MailCheck,
+  Play,
   RefreshCw,
   ShieldCheck,
   Users,
@@ -36,6 +37,7 @@ interface AuthOnboardingViewProps {
   isAdminUser: boolean;
   onGoogleSignIn: () => Promise<void>;
   onSignOut: () => Promise<void>;
+  onEnterDemo: () => void;
   onProfileCreated: () => void;
 }
 
@@ -57,6 +59,7 @@ export const AuthOnboardingView: React.FC<AuthOnboardingViewProps> = ({
   isAdminUser,
   onGoogleSignIn,
   onSignOut,
+  onEnterDemo,
   onProfileCreated,
 }) => {
   const [authTab, setAuthTab] = useState<'login' | 'signup'>('signup');
@@ -1025,12 +1028,20 @@ export const AuthOnboardingView: React.FC<AuthOnboardingViewProps> = ({
                 <span>Or continue with Google</span>
                 <span className="font-mono">@{approvedList.join(', @')}</span>
               </div>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <GoogleSignInButton
                   onClick={() => void handleGoogleClick()}
                   disabled={signingIn}
                   label={signingIn ? 'Connecting...' : 'Sign in with Google'}
                 />
+                <button
+                  type="button"
+                  onClick={onEnterDemo}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 h-[44px] text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-300 rounded-lg hover:bg-slate-200 transition-colors whitespace-nowrap"
+                >
+                  <Play className="w-3.5 h-3.5 text-emerald-700" />
+                  Launch Interactive Demo
+                </button>
               </div>
             </div>
           </div>
