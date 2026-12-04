@@ -1,6 +1,5 @@
 /**
- * Security Rule Verification Matrix for SKOOL GRID (Phase 0 TDD Spec)
- * Maps each of the Dirty Dozen attack payloads to the enforcing rule invariant.
+ * Security Rule Verification Matrix for SKOOL GRID (Social + Academic Portal)
  */
 
 export interface DirtyDozenCase {
@@ -15,43 +14,43 @@ export interface DirtyDozenCase {
 export const DIRTY_DOZEN_CASES: DirtyDozenCase[] = [
   {
     id: 'DD-01',
-    name: 'Self-Admin Escalation',
+    name: 'Unauthorized Admin Escalation',
     targetPath: '/admins/attackerUid',
     operation: 'create',
     expectedOutcome: 'PERMISSION_DENIED',
-    enforcingGate: 'allow write: if false on /admins/{adminId}',
+    enforcingGate: 'isAdmin() or matching verified /adminInvites/{inviteId}',
   },
   {
     id: 'DD-02',
-    name: 'Self-Verified Staff Signup',
-    targetPath: '/users/attackerUid',
+    name: 'Unauthorized Admin Invite Creation',
+    targetPath: '/adminInvites/inv1',
     operation: 'create',
     expectedOutcome: 'PERMISSION_DENIED',
-    enforcingGate: "incoming().verified == (incoming().role == 'student')",
+    enforcingGate: 'isAdmin() required on /adminInvites create',
   },
   {
     id: 'DD-03',
-    name: 'Self-Unban / Self-Unmute',
+    name: 'Self-Assigned Purple Tick',
     targetPath: '/users/attackerUid',
     operation: 'update',
     expectedOutcome: 'PERMISSION_DENIED',
-    enforcingGate: "affectedKeys().hasOnly(['displayName', 'department', 'academicId', 'photoUrl', 'updatedAt'])",
+    enforcingGate: "affectedKeys().hasOnly(...) excludes verified, verifiedTick, role, suspended, muted",
   },
   {
     id: 'DD-04',
-    name: 'Ghost Field Shadow Update',
-    targetPath: '/users/myUid',
-    operation: 'update',
+    name: 'Pre-Approved Campus Page Bypass',
+    targetPath: '/pages/fakeWave',
+    operation: 'create',
     expectedOutcome: 'PERMISSION_DENIED',
-    enforcingGate: 'isValidUserProfile(incoming()) && keys().hasOnly(...)',
+    enforcingGate: "status == 'pending' && verifiedTick == false for non-admin creators",
   },
   {
     id: 'DD-05',
-    name: 'Unverified Email Spoof',
-    targetPath: '/settings/school',
-    operation: 'update',
+    name: 'Spoofed Verified Feed Post',
+    targetPath: '/posts/spoof1',
+    operation: 'create',
     expectedOutcome: 'PERMISSION_DENIED',
-    enforcingGate: 'request.auth.token.email_verified == true inside isAdmin()',
+    enforcingGate: 'verifiedTick must match server-stored user/page verifiedTick',
   },
   {
     id: 'DD-06',
@@ -79,14 +78,22 @@ export const DIRTY_DOZEN_CASES: DirtyDozenCase[] = [
   },
   {
     id: 'DD-09',
-    name: 'Muted Student Chatting',
-    targetPath: '/classes/csc301/messages/msg2',
+    name: 'Muted User Posting on Social Feed or DM',
+    targetPath: '/posts/postMuted',
     operation: 'create',
     expectedOutcome: 'PERMISSION_DENIED',
-    enforcingGate: 'userDoc.data.muted == false && userDoc.data.suspended == false',
+    enforcingGate: 'isNonMutedActiveUser() checks muted == false && suspended == false',
   },
   {
     id: 'DD-10',
+    name: 'Eavesdropping on Private WhatsApp DM Thread',
+    targetPath: '/dmThreads/uidA__uidB/messages/m1',
+    operation: 'get',
+    expectedOutcome: 'PERMISSION_DENIED',
+    enforcingGate: 'request.auth.uid in parentThread.data.participants',
+  },
+  {
+    id: 'DD-11',
     name: 'Expired or Wrong-Code Check-In',
     targetPath: '/classes/csc301/sessions/sess1/attendance/studentUid',
     operation: 'create',
@@ -94,19 +101,11 @@ export const DIRTY_DOZEN_CASES: DirtyDozenCase[] = [
     enforcingGate: 'session.isOpen == true && request.time <= session.expiresAt && submittedCodeHash == session.checkInCodeHash',
   },
   {
-    id: 'DD-11',
-    name: 'Unpublished Grade Snooping',
-    targetPath: '/grades/grade1',
-    operation: 'get',
-    expectedOutcome: 'PERMISSION_DENIED',
-    enforcingGate: 'existing().studentId == request.auth.uid && existing().published == true',
-  },
-  {
     id: 'DD-12',
-    name: 'Post-Grading Submission Tampering',
-    targetPath: '/submissions/sub1',
-    operation: 'update',
+    name: 'Bootstrapped Superadmin Removal',
+    targetPath: '/admins/superAdminUid',
+    operation: 'delete',
     expectedOutcome: 'PERMISSION_DENIED',
-    enforcingGate: "existing().status != 'graded' for student update branch",
+    enforcingGate: "existing().email != 'enyiadiubt251133@st.futminna.edu.ng'",
   },
 ];

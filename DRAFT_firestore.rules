@@ -28,9 +28,9 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Bootstrapped admin check with zero DB reads (safe for list queries)
+    // Bootstrapped Super-Admin check with zero DB reads (safe for list queries)
     function isBootstrappedAdmin() {
-      return isSignedIn() && request.auth.token.email == 'danielenyia354@gmail.com';
+      return isSignedIn() && request.auth.token.email.lower() == 'enyiadiubt251133@st.futminna.edu.ng';
     }
 
     // Full admin check including /admins/{uid} collection (for get & writes)
@@ -71,6 +71,27 @@ service cloud.firestore {
     }
 
     // 3. Entity Validation Blueprints
+    function isValidAdminRecord(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'addedBy', 'level', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'addedBy', 'inviteId', 'level', 'createdAt'])
+        && isValidId(data.uid) && data.uid == adminId
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 200
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100))
+        && isValidId(data.addedBy)
+        && (!('inviteId' in data) || (data.inviteId is string && data.inviteId.size() <= 128))
+        && data.level in ['superadmin', 'admin']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminInvite(data) {
+      return data.keys().hasAll(['email', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['email', 'addedBy', 'addedByEmail', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 200
+        && isValidId(data.addedBy)
+        && (!('addedByEmail' in data) || (data.addedByEmail is string && data.addedByEmail.size() <= 200))
+        && data.createdAt is timestamp;
+    }
+
     function isValidSchoolSettings(data) {
       return data.keys().hasAll(['schoolName', 'activeTerm', 'approvedDomains', 'updatedAt', 'updatedBy'])
         && data.keys().hasOnly(['schoolName', 'activeTerm', 'approvedDomains', 'updatedAt', 'updatedBy'])
@@ -84,18 +105,22 @@ service cloud.firestore {
 
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['uid', 'displayName', 'emailDomain', 'role', 'verified', 'suspended', 'muted', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'emailDomain', 'role', 'verified', 'suspended', 'muted', 'school', 'department', 'currentLevel', 'academicId', 'photoUrl', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'username', 'usernameLower', 'emailDomain', 'role', 'verified', 'verifiedTick', 'suspended', 'muted', 'school', 'department', 'currentLevel', 'academicId', 'bio', 'photoUrl', 'createdAt', 'updatedAt'])
         && isValidId(data.uid) && data.uid == userId
         && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100
+        && (!('username' in data) || (data.username is string && data.username.size() <= 32))
+        && (!('usernameLower' in data) || (data.usernameLower is string && data.usernameLower.size() <= 32))
         && data.emailDomain is string && data.emailDomain.size() >= 3 && data.emailDomain.size() <= 100
         && data.role in ['student', 'staff']
         && data.verified is bool
+        && (!('verifiedTick' in data) || data.verifiedTick is bool)
         && data.suspended is bool
         && data.muted is bool
         && (!('school' in data) || (data.school is string && data.school.size() <= 120))
         && (!('department' in data) || (data.department is string && data.department.size() <= 100))
         && (!('currentLevel' in data) || (data.currentLevel is string && data.currentLevel.size() <= 32))
         && (!('academicId' in data) || (data.academicId is string && data.academicId.size() <= 64))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 280))
         && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp && data.updatedAt == request.time;
@@ -121,6 +146,146 @@ service cloud.firestore {
         && (!('parentEmail' in data) || (data.parentEmail is string && data.parentEmail.size() <= 200))
         && (!('parentPhone' in data) || (data.parentPhone is string && data.parentPhone.size() <= 32))
         && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidCampusPage(data) {
+      return data.keys().hasAll(['name', 'handle', 'handleLower', 'category', 'description', 'ownerId', 'ownerName', 'status', 'verifiedTick', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'handle', 'handleLower', 'category', 'description', 'avatarUrl', 'bannerUrl', 'ownerId', 'ownerName', 'ownerHandle', 'status', 'verifiedTick', 'followersCount', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 32
+        && data.handleLower is string && data.handleLower.size() >= 2 && data.handleLower.size() <= 32
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 60
+        && data.description is string && data.description.size() >= 2 && data.description.size() <= 400
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500))
+        && (!('bannerUrl' in data) || (data.bannerUrl is string && data.bannerUrl.size() <= 500))
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() >= 2 && data.ownerName.size() <= 100
+        && (!('ownerHandle' in data) || (data.ownerHandle is string && data.ownerHandle.size() <= 32))
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.verifiedTick is bool
+        && (!('followersCount' in data) || (data.followersCount is number && data.followersCount >= 0))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidFeedPost(data) {
+      return data.keys().hasAll(['authorType', 'authorId', 'ownerUid', 'authorName', 'authorHandle', 'authorRole', 'verifiedTick', 'category', 'text', 'likesCount', 'commentsCount', 'repostsCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorType', 'authorId', 'ownerUid', 'authorName', 'authorHandle', 'authorAvatarUrl', 'authorRole', 'verifiedTick', 'category', 'text', 'imageUrl', 'linkUrl', 'linkLabel', 'likesCount', 'commentsCount', 'repostsCount', 'pinned', 'createdAt', 'updatedAt'])
+        && data.authorType in ['user', 'page']
+        && isValidId(data.authorId)
+        && isValidId(data.ownerUid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100
+        && data.authorHandle is string && data.authorHandle.size() >= 1 && data.authorHandle.size() <= 32
+        && (!('authorAvatarUrl' in data) || (data.authorAvatarUrl is string && data.authorAvatarUrl.size() <= 500))
+        && data.authorRole in ['student', 'staff', 'admin', 'page']
+        && data.verifiedTick is bool
+        && data.category in ['general', 'announcement', 'opportunity', 'academic', 'event', 'tutorial']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 1500
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
+        && (!('linkUrl' in data) || (data.linkUrl is string && data.linkUrl.size() <= 500))
+        && (!('linkLabel' in data) || (data.linkLabel is string && data.linkLabel.size() <= 100))
+        && data.likesCount is number && data.likesCount >= 0
+        && data.commentsCount is number && data.commentsCount >= 0
+        && data.repostsCount is number && data.repostsCount >= 0
+        && (!('pinned' in data) || data.pinned is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidPostLike(data, postId, userId) {
+      return data.keys().hasAll(['uid', 'postId', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'postId', 'createdAt'])
+        && isValidId(data.uid) && data.uid == userId
+        && isValidId(data.postId) && data.postId == postId
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPostComment(data, postId) {
+      return data.keys().hasAll(['postId', 'authorId', 'authorName', 'authorHandle', 'verifiedTick', 'text', 'createdAt'])
+        && data.keys().hasOnly(['postId', 'authorId', 'authorName', 'authorHandle', 'verifiedTick', 'text', 'createdAt'])
+        && isValidId(data.postId) && data.postId == postId
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100
+        && data.authorHandle is string && data.authorHandle.size() >= 1 && data.authorHandle.size() <= 32
+        && data.verifiedTick is bool
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 600
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCampusEvent(data) {
+      return data.keys().hasAll(['kind', 'title', 'description', 'hostId', 'hostName', 'hostHandle', 'hostVerifiedTick', 'date', 'startTime', 'endTime', 'venue', 'rsvpCount', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['kind', 'title', 'courseCode', 'description', 'hostId', 'hostName', 'hostHandle', 'hostVerifiedTick', 'date', 'startTime', 'endTime', 'venue', 'meetLink', 'imageUrl', 'maxAttendees', 'rsvpCount', 'isActive', 'createdAt', 'updatedAt'])
+        && data.kind in ['event', 'tutorial']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 140
+        && (!('courseCode' in data) || (data.courseCode is string && data.courseCode.size() <= 24))
+        && data.description is string && data.description.size() >= 2 && data.description.size() <= 1200
+        && isValidId(data.hostId)
+        && data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 100
+        && data.hostHandle is string && data.hostHandle.size() >= 1 && data.hostHandle.size() <= 32
+        && data.hostVerifiedTick is bool
+        && data.date is string && data.date.size() >= 4 && data.date.size() <= 32
+        && data.startTime is string && data.startTime.size() >= 3 && data.startTime.size() <= 16
+        && data.endTime is string && data.endTime.size() >= 3 && data.endTime.size() <= 16
+        && data.venue is string && data.venue.size() >= 1 && data.venue.size() <= 140
+        && (!('meetLink' in data) || (data.meetLink is string && data.meetLink.size() <= 500))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
+        && (!('maxAttendees' in data) || (data.maxAttendees is number && data.maxAttendees > 0 && data.maxAttendees <= 5000))
+        && data.rsvpCount is number && data.rsvpCount >= 0
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidEventRsvp(data, eventId, userId) {
+      return data.keys().hasAll(['uid', 'eventId', 'userName', 'userHandle', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'eventId', 'userName', 'userHandle', 'createdAt'])
+        && isValidId(data.uid) && data.uid == userId
+        && isValidId(data.eventId) && data.eventId == eventId
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100
+        && data.userHandle is string && data.userHandle.size() >= 1 && data.userHandle.size() <= 32
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFollow(data) {
+      return data.keys().hasAll(['followerId', 'targetType', 'targetId', 'targetName', 'targetHandle', 'createdAt'])
+        && data.keys().hasOnly(['followerId', 'targetType', 'targetId', 'targetName', 'targetHandle', 'createdAt'])
+        && isValidId(data.followerId)
+        && data.targetType in ['user', 'page']
+        && isValidId(data.targetId)
+        && data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 100
+        && data.targetHandle is string && data.targetHandle.size() >= 1 && data.targetHandle.size() <= 32
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDirectThread(data) {
+      return data.keys().hasAll(['participants', 'uidA', 'uidAName', 'uidAHandle', 'uidB', 'uidBName', 'uidBHandle', 'lastMessage', 'lastSenderId', 'updatedAt'])
+        && data.keys().hasOnly(['participants', 'uidA', 'uidAName', 'uidAHandle', 'uidAVerified', 'uidB', 'uidBName', 'uidBHandle', 'uidBVerified', 'lastMessage', 'lastSenderId', 'updatedAt'])
+        && data.participants is list && data.participants.size() == 2
+        && data.participants[0] is string && data.participants[1] is string
+        && isValidId(data.uidA) && isValidId(data.uidB)
+        && data.uidA in data.participants && data.uidB in data.participants
+        && data.uidAName is string && data.uidAName.size() >= 1 && data.uidAName.size() <= 100
+        && data.uidAHandle is string && data.uidAHandle.size() >= 1 && data.uidAHandle.size() <= 32
+        && (!('uidAVerified' in data) || data.uidAVerified is bool)
+        && data.uidBName is string && data.uidBName.size() >= 1 && data.uidBName.size() <= 100
+        && data.uidBHandle is string && data.uidBHandle.size() >= 1 && data.uidBHandle.size() <= 32
+        && (!('uidBVerified' in data) || data.uidBVerified is bool)
+        && data.lastMessage is string && data.lastMessage.size() <= 500
+        && isValidId(data.lastSenderId)
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidDirectMessage(data, threadId) {
+      return data.keys().hasAll(['threadId', 'senderId', 'senderName', 'senderHandle', 'text', 'status', 'createdAt'])
+        && data.keys().hasOnly(['threadId', 'senderId', 'senderName', 'senderHandle', 'text', 'replyToText', 'status', 'createdAt'])
+        && isValidId(data.threadId) && data.threadId == threadId
+        && isValidId(data.senderId)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100
+        && data.senderHandle is string && data.senderHandle.size() >= 1 && data.senderHandle.size() <= 32
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 2000
+        && (!('replyToText' in data) || (data.replyToText is string && data.replyToText.size() <= 300))
+        && data.status in ['sent', 'read']
+        && data.createdAt is timestamp;
     }
 
     function isValidCourseClass(data) {
@@ -287,11 +452,52 @@ service cloud.firestore {
       allow get: if isSignedIn();
     }
 
-    // Admins collection: Strictly locked from client writes (emergency reset via Firebase Console)
+    // Admins collection: Bootstrapped admin + delegated admins
     match /admins/{adminId} {
       allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
-      allow list: if isBootstrappedAdmin();
-      allow create, update, delete: if false;
+      allow list: if isSignedIn() && (
+        existing().uid == request.auth.uid ||
+        existing().addedBy == request.auth.uid ||
+        isBootstrappedAdmin()
+      );
+      allow create: if isValidId(adminId)
+        && isValidAdminRecord(incoming(), adminId)
+        && incoming().createdAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(adminId)
+            && 'inviteId' in incoming()
+            && isValidId(incoming().inviteId)
+            && exists(/databases/$(database)/documents/adminInvites/$(incoming().inviteId))
+            && get(/databases/$(database)/documents/adminInvites/$(incoming().inviteId)).data.email == request.auth.token.email.lower())
+        );
+      allow update: if false;
+      allow delete: if isValidId(adminId)
+        && isAdmin()
+        && existing().email.lower() != 'enyiadiubt251133@st.futminna.edu.ng';
+    }
+
+    // Admin Invites (for emails added by an admin before user claim)
+    match /adminInvites/{inviteId} {
+      allow get: if isValidId(inviteId) && (
+        isAdmin() ||
+        (isSignedIn() && existing().email == request.auth.token.email.lower())
+      );
+      allow list: if isSignedIn() && (
+        existing().email == request.auth.token.email.lower() ||
+        existing().addedBy == request.auth.uid ||
+        isBootstrappedAdmin()
+      );
+      allow create: if isValidId(inviteId)
+        && isAdmin()
+        && isValidAdminInvite(incoming())
+        && incoming().addedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(inviteId) && (
+        isAdmin() ||
+        (isSignedIn() && existing().email == request.auth.token.email.lower())
+      );
     }
 
     // School Settings (approved domains, active semester)
@@ -302,14 +508,15 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Users directory (non-PII) & Private Contact PII subcollection
+    // Users directory (non-PII, supports @username lookup) & Private Contact PII subcollection
     match /users/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin() || isVerifiedStaff());
-      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isBootstrappedAdmin());
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isSignedIn() && existing().role in ['student', 'staff'];
       allow create: if isValidId(userId)
         && isOwner(userId)
         && isValidUserProfile(incoming(), userId)
         && incoming().verified == (incoming().role == 'student')
+        && (!('verifiedTick' in incoming()) || incoming().verifiedTick == false)
         && incoming().suspended == false
         && incoming().muted == false
         && incoming().createdAt == request.time;
@@ -318,13 +525,14 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().uid == existing().uid
         && (
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'verified', 'suspended', 'muted', 'school', 'department', 'currentLevel', 'displayName', 'academicId', 'updatedAt'])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'verified', 'verifiedTick', 'suspended', 'muted', 'school', 'department', 'currentLevel', 'displayName', 'username', 'usernameLower', 'academicId', 'bio', 'updatedAt'])) ||
           (isOwner(userId)
             && incoming().role == existing().role
             && incoming().verified == existing().verified
+            && (!('verifiedTick' in incoming()) || incoming().verifiedTick == existing().verifiedTick)
             && incoming().suspended == existing().suspended
             && incoming().muted == existing().muted
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'school', 'department', 'currentLevel', 'academicId', 'photoUrl', 'updatedAt']))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'usernameLower', 'school', 'department', 'currentLevel', 'academicId', 'bio', 'photoUrl', 'updatedAt']))
         );
       allow delete: if isValidId(userId) && isAdmin();
 
@@ -343,6 +551,197 @@ service cloud.firestore {
         allow list: if false;
         allow create, update: if isValidId(userId) && isOwner(userId) && isValidUserPrivateContact(incoming(), userId);
         allow delete: if isValidId(userId) && isAdmin();
+      }
+    }
+
+    // Campus Pages (Campus Wave, FUTMINNA IEEE, student clubs — subject to admin approval)
+    match /pages/{pageId} {
+      allow get: if isValidId(pageId) && isSignedIn();
+      allow list: if isSignedIn() && existing().status in ['approved', 'pending', 'rejected'];
+      allow create: if isValidId(pageId)
+        && isNonMutedActiveUser()
+        && isValidCampusPage(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && (isAdmin() || (incoming().status == 'pending' && incoming().verifiedTick == false));
+      allow update: if isValidId(pageId)
+        && isValidCampusPage(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().ownerId == existing().ownerId
+        && (
+          isAdmin() ||
+          (isNonMutedActiveUser()
+            && existing().ownerId == request.auth.uid
+            && incoming().status == existing().status
+            && incoming().verifiedTick == existing().verifiedTick
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'category', 'avatarUrl', 'bannerUrl', 'updatedAt'])) ||
+          (isSignedIn()
+            && incoming().status == existing().status
+            && incoming().verifiedTick == existing().verifiedTick
+            && incoming().diff(existing()).affectedKeys().hasOnly(['followersCount', 'updatedAt']))
+        );
+      allow delete: if isValidId(pageId) && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid));
+    }
+
+    // Social & Announcement Feed Posts
+    match /posts/{postId} {
+      allow get: if isValidId(postId) && isSignedIn();
+      allow list: if isSignedIn() && existing().category in ['general', 'announcement', 'opportunity', 'academic', 'event', 'tutorial'];
+      allow create: if isValidId(postId)
+        && isNonMutedActiveUser()
+        && isValidFeedPost(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (
+          (incoming().authorType == 'user'
+            && incoming().authorId == request.auth.uid
+            && (isAdmin() || incoming().verifiedTick == (getUserDoc(request.auth.uid).verifiedTick == true))) ||
+          (incoming().authorType == 'page'
+            && exists(/databases/$(database)/documents/pages/$(incoming().authorId))
+            && get(/databases/$(database)/documents/pages/$(incoming().authorId)).data.status == 'approved'
+            && (isAdmin() || get(/databases/$(database)/documents/pages/$(incoming().authorId)).data.ownerId == request.auth.uid)
+            && (isAdmin() || incoming().verifiedTick == get(/databases/$(database)/documents/pages/$(incoming().authorId)).data.verifiedTick))
+        );
+      allow update: if isValidId(postId)
+        && isValidFeedPost(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().authorId == existing().authorId
+        && incoming().authorType == existing().authorType
+        && (
+          isAdmin() ||
+          (isNonMutedActiveUser()
+            && existing().ownerUid == request.auth.uid
+            && incoming().verifiedTick == existing().verifiedTick
+            && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'imageUrl', 'linkUrl', 'linkLabel', 'updatedAt'])) ||
+          (isSignedIn()
+            && incoming().verifiedTick == existing().verifiedTick
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'commentsCount', 'repostsCount', 'updatedAt']))
+        );
+      allow delete: if isValidId(postId) && (isAdmin() || (isSignedIn() && existing().ownerUid == request.auth.uid));
+
+      match /likes/{userId} {
+        allow get: if isValidId(postId) && isValidId(userId) && isSignedIn();
+        allow list: if isSignedIn() && existing().postId == postId;
+        allow create: if isValidId(postId) && isValidId(userId)
+          && isOwner(userId)
+          && isValidPostLike(incoming(), postId, userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(postId) && isValidId(userId) && isOwner(userId);
+      }
+
+      match /comments/{commentId} {
+        allow get: if isValidId(postId) && isValidId(commentId) && isSignedIn();
+        allow list: if isSignedIn() && existing().postId == postId;
+        allow create: if isValidId(postId) && isValidId(commentId)
+          && isNonMutedActiveUser()
+          && isValidPostComment(incoming(), postId)
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && (isAdmin() || incoming().verifiedTick == (getUserDoc(request.auth.uid).verifiedTick == true));
+        allow update: if false;
+        allow delete: if isValidId(postId) && isValidId(commentId) && (isAdmin() || (isSignedIn() && existing().authorId == request.auth.uid));
+      }
+    }
+
+    // Student-Hosted Events & Peer Tutorials
+    match /events/{eventId} {
+      allow get: if isValidId(eventId) && isSignedIn();
+      allow list: if isSignedIn() && existing().isActive == true;
+      allow create: if isValidId(eventId)
+        && isNonMutedActiveUser()
+        && isValidCampusEvent(incoming())
+        && incoming().hostId == request.auth.uid
+        && incoming().createdAt == request.time
+        && (isAdmin() || incoming().hostVerifiedTick == (getUserDoc(request.auth.uid).verifiedTick == true));
+      allow update: if isValidId(eventId)
+        && isValidCampusEvent(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().hostId == existing().hostId
+        && (
+          isAdmin() ||
+          (isNonMutedActiveUser()
+            && existing().hostId == request.auth.uid
+            && incoming().hostVerifiedTick == existing().hostVerifiedTick
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'courseCode', 'description', 'date', 'startTime', 'endTime', 'venue', 'meetLink', 'imageUrl', 'maxAttendees', 'isActive', 'updatedAt'])) ||
+          (isSignedIn()
+            && incoming().hostVerifiedTick == existing().hostVerifiedTick
+            && incoming().diff(existing()).affectedKeys().hasOnly(['rsvpCount', 'updatedAt']))
+        );
+      allow delete: if isValidId(eventId) && (isAdmin() || (isSignedIn() && existing().hostId == request.auth.uid));
+
+      match /rsvps/{userId} {
+        allow get: if isValidId(eventId) && isValidId(userId) && isSignedIn();
+        allow list: if isSignedIn() && existing().eventId == eventId;
+        allow create: if isValidId(eventId) && isValidId(userId)
+          && isOwner(userId)
+          && isValidEventRsvp(incoming(), eventId, userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(eventId) && isValidId(userId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // Follow Graph (Users & Pages)
+    match /follows/{followId} {
+      allow get: if isValidId(followId) && isSignedIn();
+      allow list: if isSignedIn() && (
+        existing().followerId == request.auth.uid ||
+        existing().targetId == request.auth.uid ||
+        isBootstrappedAdmin()
+      );
+      allow create: if isValidId(followId)
+        && isSignedIn()
+        && isValidFollow(incoming())
+        && incoming().followerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(followId) && isSignedIn() && existing().followerId == request.auth.uid;
+    }
+
+    // WhatsApp-Style 1-on-1 Direct Message Threads
+    match /dmThreads/{threadId} {
+      allow get: if isValidId(threadId) && isSignedIn() && (
+        request.auth.uid in existing().participants ||
+        existing().uidA == request.auth.uid ||
+        existing().uidB == request.auth.uid
+      );
+      allow list: if isSignedIn() && request.auth.uid in existing().participants;
+      allow create: if isValidId(threadId)
+        && isNonMutedActiveUser()
+        && isValidDirectThread(incoming())
+        && (request.auth.uid == incoming().uidA || request.auth.uid == incoming().uidB);
+      allow update: if isValidId(threadId)
+        && isNonMutedActiveUser()
+        && isValidDirectThread(incoming())
+        && request.auth.uid in existing().participants
+        && incoming().uidA == existing().uidA
+        && incoming().uidB == existing().uidB
+        && incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'lastSenderId', 'updatedAt']);
+      allow delete: if isValidId(threadId) && isAdmin();
+
+      match /messages/{msgId} {
+        allow get: if isValidId(threadId) && isValidId(msgId) && isSignedIn() && (
+          isAdmin() ||
+          request.auth.uid in get(/databases/$(database)/documents/dmThreads/$(threadId)).data.participants
+        );
+        allow list: if isSignedIn() && existing().threadId == threadId;
+        allow create: if isValidId(threadId) && isValidId(msgId)
+          && isNonMutedActiveUser()
+          && isValidDirectMessage(incoming(), threadId)
+          && incoming().senderId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/dmThreads/$(threadId))
+          && request.auth.uid in get(/databases/$(database)/documents/dmThreads/$(threadId)).data.participants;
+        allow update: if isValidId(threadId) && isValidId(msgId)
+          && isSignedIn()
+          && isValidDirectMessage(incoming(), threadId)
+          && request.auth.uid in get(/databases/$(database)/documents/dmThreads/$(threadId)).data.participants
+          && incoming().createdAt == existing().createdAt
+          && incoming().senderId == existing().senderId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+        allow delete: if isValidId(threadId) && isValidId(msgId) && (isAdmin() || (isSignedIn() && existing().senderId == request.auth.uid));
       }
     }
 

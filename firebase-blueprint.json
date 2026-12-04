@@ -2,14 +2,30 @@
   "entities": {
     "Admin": {
       "title": "Admin",
-      "description": "Super-admin authorization record managed solely from Firebase Console.",
+      "description": "Admin authorization record managed by bootstrapped superadmin enyiadiubt251133@st.futminna.edu.ng or delegated admins.",
       "type": "object",
       "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
         "email": { "type": "string", "format": "email", "maxLength": 200 },
-        "level": { "type": "string", "enum": ["superadmin"] },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "addedBy": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "inviteId": { "type": "string", "maxLength": 128 },
+        "level": { "type": "string", "enum": ["superadmin", "admin"] },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["email", "level"]
+    },
+    "AdminInvite": {
+      "title": "AdminInvite",
+      "description": "Pending admin invitation created by an existing admin for an institutional email.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "addedBy": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "addedByEmail": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "addedBy", "createdAt"]
     },
     "SchoolSettings": {
       "title": "SchoolSettings",
@@ -26,20 +42,24 @@
     },
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Non-PII directory profile and role status for a student or staff member.",
+      "description": "Non-PII directory profile with @username handle, role, school, department, currentLevel, and purple verification status.",
       "type": "object",
       "properties": {
         "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
         "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "username": { "type": "string", "maxLength": 32 },
+        "usernameLower": { "type": "string", "maxLength": 32 },
         "emailDomain": { "type": "string", "minLength": 3, "maxLength": 100 },
         "role": { "type": "string", "enum": ["student", "staff"] },
         "verified": { "type": "boolean" },
+        "verifiedTick": { "type": "boolean" },
         "suspended": { "type": "boolean" },
         "muted": { "type": "boolean" },
         "school": { "type": "string", "maxLength": 120 },
         "department": { "type": "string", "maxLength": 100 },
         "currentLevel": { "type": "string", "maxLength": 32 },
         "academicId": { "type": "string", "maxLength": 64 },
+        "bio": { "type": "string", "maxLength": 280 },
         "photoUrl": { "type": "string", "maxLength": 500 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -59,6 +79,172 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "email", "updatedAt"]
+    },
+    "CampusPage": {
+      "title": "CampusPage",
+      "description": "Student/organization campus page (e.g. Campus Wave, FUTMINNA IEEE) subject to admin approval and purple verification tick.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "handle": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "handleLower": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "category": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 400 },
+        "avatarUrl": { "type": "string", "maxLength": 500 },
+        "bannerUrl": { "type": "string", "maxLength": 500 },
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerName": { "type": "string", "maxLength": 100 },
+        "ownerHandle": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "verifiedTick": { "type": "boolean" },
+        "followersCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "handle", "handleLower", "category", "description", "ownerId", "ownerName", "status", "verifiedTick", "createdAt", "updatedAt"]
+    },
+    "FeedPost": {
+      "title": "FeedPost",
+      "description": "Twitter-style campus social & announcement feed post from users or approved campus pages.",
+      "type": "object",
+      "properties": {
+        "authorType": { "type": "string", "enum": ["user", "page"] },
+        "authorId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "authorHandle": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "authorAvatarUrl": { "type": "string", "maxLength": 500 },
+        "authorRole": { "type": "string", "enum": ["student", "staff", "admin", "page"] },
+        "verifiedTick": { "type": "boolean" },
+        "category": { "type": "string", "enum": ["general", "announcement", "opportunity", "academic", "event", "tutorial"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "linkUrl": { "type": "string", "maxLength": 500 },
+        "linkLabel": { "type": "string", "maxLength": 100 },
+        "likesCount": { "type": "number" },
+        "commentsCount": { "type": "number" },
+        "repostsCount": { "type": "number" },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorType", "authorId", "ownerUid", "authorName", "authorHandle", "authorRole", "verifiedTick", "category", "text", "likesCount", "commentsCount", "repostsCount", "createdAt", "updatedAt"]
+    },
+    "PostLike": {
+      "title": "PostLike",
+      "description": "Like toggle record for a feed post.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "postId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "postId", "createdAt"]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Reply comment on a campus feed post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "authorId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "authorHandle": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "verifiedTick": { "type": "boolean" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorId", "authorName", "authorHandle", "verifiedTick", "text", "createdAt"]
+    },
+    "CampusEvent": {
+      "title": "CampusEvent",
+      "description": "Student-hosted or staff-hosted campus event or peer academic tutorial.",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["event", "tutorial"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "courseCode": { "type": "string", "maxLength": 24 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "hostId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "hostName": { "type": "string", "maxLength": 100 },
+        "hostHandle": { "type": "string", "maxLength": 32 },
+        "hostVerifiedTick": { "type": "boolean" },
+        "date": { "type": "string", "maxLength": 32 },
+        "startTime": { "type": "string", "maxLength": 16 },
+        "endTime": { "type": "string", "maxLength": 16 },
+        "venue": { "type": "string", "maxLength": 140 },
+        "meetLink": { "type": "string", "maxLength": 500 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "maxAttendees": { "type": "number" },
+        "rsvpCount": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kind", "title", "description", "hostId", "hostName", "hostHandle", "hostVerifiedTick", "date", "startTime", "endTime", "venue", "rsvpCount", "isActive", "createdAt", "updatedAt"]
+    },
+    "EventRsvp": {
+      "title": "EventRsvp",
+      "description": "Student RSVP record for an event or peer tutorial.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "eventId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 100 },
+        "userHandle": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "eventId", "userName", "userHandle", "createdAt"]
+    },
+    "FollowRelation": {
+      "title": "FollowRelation",
+      "description": "Follow link between a student/staff user and another user or campus page.",
+      "type": "object",
+      "properties": {
+        "followerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "targetType": { "type": "string", "enum": ["user", "page"] },
+        "targetId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "targetName": { "type": "string", "maxLength": 100 },
+        "targetHandle": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["followerId", "targetType", "targetId", "targetName", "targetHandle", "createdAt"]
+    },
+    "DirectThread": {
+      "title": "DirectThread",
+      "description": "WhatsApp-style 1-on-1 direct message thread between two campus users.",
+      "type": "object",
+      "properties": {
+        "participants": { "type": "array", "description": "Exactly 2 user UIDs" },
+        "uidA": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "uidAName": { "type": "string", "maxLength": 100 },
+        "uidAHandle": { "type": "string", "maxLength": 32 },
+        "uidAVerified": { "type": "boolean" },
+        "uidB": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "uidBName": { "type": "string", "maxLength": 100 },
+        "uidBHandle": { "type": "string", "maxLength": 32 },
+        "uidBVerified": { "type": "boolean" },
+        "lastMessage": { "type": "string", "maxLength": 500 },
+        "lastSenderId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participants", "uidA", "uidAName", "uidAHandle", "uidB", "uidBName", "uidBHandle", "lastMessage", "lastSenderId", "updatedAt"]
+    },
+    "DirectMessage": {
+      "title": "DirectMessage",
+      "description": "WhatsApp-style direct message inside a direct thread.",
+      "type": "object",
+      "properties": {
+        "threadId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "senderId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "senderName": { "type": "string", "maxLength": 100 },
+        "senderHandle": { "type": "string", "maxLength": 32 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "replyToText": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["sent", "read"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["threadId", "senderId", "senderName", "senderHandle", "text", "status", "createdAt"]
     },
     "CourseClass": {
       "title": "CourseClass",
@@ -264,7 +450,11 @@
   "firestore": {
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/Admin" },
-      "description": "Admin authorization docs locked from client writes."
+      "description": "Admin authorization docs. Bootstrapped to enyiadiubt251133@st.futminna.edu.ng plus delegated admins."
+    },
+    "/adminInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/AdminInvite" },
+      "description": "Admin invites for emails pre-authorized by an existing admin."
     },
     "/settings/{settingId}": {
       "schema": { "$ref": "#/entities/SchoolSettings" },
@@ -272,7 +462,7 @@
     },
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "Non-PII user directory profile with role, school, department, currentLevel, and verification status."
+      "description": "Non-PII campus directory profile with @username, role, school, department, currentLevel, and purple verification status."
     },
     "/users/{userId}/levelHistory/{entryId}": {
       "schema": { "$ref": "#/entities/LevelProgressionEntry" },
@@ -281,6 +471,42 @@
     "/users/{userId}/private/contact": {
       "schema": { "$ref": "#/entities/UserPrivateContact" },
       "description": "Isolated PII contact info (email and parent/guardian contact)."
+    },
+    "/pages/{pageId}": {
+      "schema": { "$ref": "#/entities/CampusPage" },
+      "description": "Campus pages created by students/organizations subject to admin approval."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/FeedPost" },
+      "description": "Campus social feed posts, general announcements, opportunities, and page updates."
+    },
+    "/posts/{postId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/PostLike" },
+      "description": "Post likes."
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostComment" },
+      "description": "Post comment replies."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/CampusEvent" },
+      "description": "Student-hosted events and peer tutorials."
+    },
+    "/events/{eventId}/rsvps/{userId}": {
+      "schema": { "$ref": "#/entities/EventRsvp" },
+      "description": "Event and tutorial attendee RSVPs."
+    },
+    "/follows/{followId}": {
+      "schema": { "$ref": "#/entities/FollowRelation" },
+      "description": "User-to-user and user-to-page follow relationships."
+    },
+    "/dmThreads/{threadId}": {
+      "schema": { "$ref": "#/entities/DirectThread" },
+      "description": "WhatsApp-style 1-on-1 direct chat threads."
+    },
+    "/dmThreads/{threadId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/DirectMessage" },
+      "description": "WhatsApp-style direct messages."
     },
     "/classes/{classId}": {
       "schema": { "$ref": "#/entities/CourseClass" },

@@ -1,9 +1,12 @@
 import { initializeApp } from 'firebase/app';
 import {
   createUserWithEmailAndPassword,
+  EmailAuthProvider,
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -92,6 +95,22 @@ export async function emailPasswordSignUp(
 export async function emailPasswordLogIn(email: string, password: string): Promise<User> {
   const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
   return cred.user;
+}
+
+export async function verifyAdminWithPassword(user: User, password: string): Promise<void> {
+  if (!user.email) {
+    throw new Error('No email associated with this account.');
+  }
+  const credential = EmailAuthProvider.credential(user.email, password);
+  await reauthenticateWithCredential(user, credential);
+}
+
+export async function verifyAdminWithGooglePopup(user: User): Promise<void> {
+  const res = await reauthenticateWithPopup(user, provider);
+  const credential = GoogleAuthProvider.credentialFromResult(res);
+  if (credential?.accessToken) {
+    cachedAccessToken = credential.accessToken;
+  }
 }
 
 export async function resendVerificationEmail(user: User): Promise<void> {

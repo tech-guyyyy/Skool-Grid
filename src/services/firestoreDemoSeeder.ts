@@ -14,8 +14,8 @@ import { clampStr, FIELD_LIMITS } from '../utils/validation';
 
 /**
  * Seeds real FUTMINNA demonstration courses, scheduled lecture sessions (with an open
- * 15-minute 4-digit check-in code), channel feed messages, and assignments into Firestore
- * under the currently authenticated Admin or Verified Staff user.
+ * 15-minute 4-digit check-in code), Campus Wave & FUTMINNA IEEE verified pages,
+ * rich social feed posts with generated images, and campus events/tutorials into Firestore.
  */
 export async function seedFirestoreDemoData(
   actor: UserProfile
@@ -168,6 +168,157 @@ export async function seedFirestoreDemoData(
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `assignments/${assignId}`);
+  }
+
+  // Seed Campus Wave & FUTMINNA IEEE Purple-Ticked Pages
+  const demoPages = [
+    {
+      id: 'page-campus-wave',
+      name: 'Campus Wave',
+      handle: 'campuswave',
+      handleLower: 'campuswave',
+      category: 'Media & Campus Radio',
+      description:
+        'Official FUTMINNA student media collective — campus music sessions, Student Union coverage, and creative showcases across Gidan Kwano & Bosso.',
+      avatarUrl: '/src/assets/images/campus_wave_avatar_1796387666781.jpg',
+      followersCount: 1840,
+    },
+    {
+      id: 'page-futminna-ieee',
+      name: 'FUTMINNA IEEE',
+      handle: 'futminna_ieee',
+      handleLower: 'futminna_ieee',
+      category: 'Tech & Engineering Society',
+      description:
+        'IEEE Student Branch, Federal University of Technology Minna. Robotics sprints, embedded systems labs, hackathons, and research mentorship.',
+      avatarUrl: '/src/assets/images/ieee_futminna_avatar_1796387666146.jpg',
+      followersCount: 1425,
+    },
+  ];
+
+  for (const pg of demoPages) {
+    try {
+      await setDoc(doc(db, 'pages', pg.id), {
+        ...pg,
+        ownerId: actor.uid,
+        ownerName: clampStr(actor.displayName, FIELD_LIMITS.displayName),
+        ownerHandle: actor.username || 'enyiadiubt251133',
+        status: 'approved',
+        verifiedTick: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `pages/${pg.id}`);
+    }
+  }
+
+  // Seed Campus Wave, FUTMINNA IEEE & Peer Tutorial Social Feed Posts
+  const demoPosts = [
+    {
+      id: 'demo-post-campus-wave',
+      authorType: 'page',
+      authorId: 'page-campus-wave',
+      ownerUid: actor.uid,
+      authorName: 'Campus Wave',
+      authorHandle: 'campuswave',
+      authorAvatarUrl: '/src/assets/images/campus_wave_avatar_1796387666781.jpg',
+      authorRole: 'page',
+      verifiedTick: true,
+      category: 'announcement',
+      text: 'LIVE FROM GIDAN KWANO! Campus Wave Friday Acoustics, Creative Showcase & Open Mic kicks off tomorrow at 4:00 PM at the Student Union Courtyard. Bring your department squad!',
+      imageUrl: '/src/assets/images/campus_wave_event_1796387666494.jpg',
+      likesCount: 184,
+      commentsCount: 0,
+      repostsCount: 41,
+      pinned: true,
+    },
+    {
+      id: 'demo-post-ieee',
+      authorType: 'page',
+      authorId: 'page-futminna-ieee',
+      ownerUid: actor.uid,
+      authorName: 'FUTMINNA IEEE',
+      authorHandle: 'futminna_ieee',
+      authorAvatarUrl: '/src/assets/images/ieee_futminna_avatar_1796387666146.jpg',
+      authorRole: 'page',
+      verifiedTick: true,
+      category: 'opportunity',
+      text: 'Applications are OPEN for the FUTMINNA IEEE Embedded Systems & Robotics Hardware Sprint 2026! Hardware kits, IoT mentorship, and IEEE certificates for SICT & SEET students.',
+      imageUrl: '/src/assets/images/futminna_ieee_robotics_1796387667085.jpg',
+      linkUrl: 'https://www.ieee.org',
+      linkLabel: 'Apply for IEEE Hardware Sprint',
+      likesCount: 142,
+      commentsCount: 0,
+      repostsCount: 33,
+      pinned: false,
+    },
+  ];
+
+  for (const post of demoPosts) {
+    try {
+      await setDoc(doc(db, 'posts', post.id), {
+        ...post,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `posts/${post.id}`);
+    }
+  }
+
+  // Seed Sample Event & Peer Tutorial
+  const demoEvents = [
+    {
+      id: 'demo-ev-tutorial-cpt311',
+      kind: 'tutorial',
+      title: "CPT 311 Deadlock Avoidance & Banker's Algorithm Clinic",
+      courseCode: 'CPT 311',
+      description:
+        'Peer-led study tutorial covering safe sequences, semaphores, and past exam questions.',
+      hostId: actor.uid,
+      hostName: clampStr(actor.displayName, FIELD_LIMITS.displayName),
+      hostHandle: actor.username || 'enyiadiubt251133',
+      hostVerifiedTick: true,
+      date: todayIso,
+      startTime: '15:00',
+      endTime: '17:00',
+      venue: 'SICT Study Lounge, Gidan Kwano',
+      imageUrl: '/src/assets/images/campus_tutorial_session_1796387667792.jpg',
+      maxAttendees: 50,
+      rsvpCount: 14,
+      isActive: true,
+    },
+    {
+      id: 'demo-ev-campus-wave',
+      kind: 'event',
+      title: 'Campus Wave Sunset Acoustics & Open Mic',
+      description: 'Live outdoor student showcase and radio session at Gidan Kwano.',
+      hostId: actor.uid,
+      hostName: 'Campus Wave',
+      hostHandle: 'campuswave',
+      hostVerifiedTick: true,
+      date: tomorrowIso,
+      startTime: '16:00',
+      endTime: '19:00',
+      venue: 'Student Union Courtyard, Gidan Kwano',
+      imageUrl: '/src/assets/images/campus_wave_event_1796387666494.jpg',
+      maxAttendees: 350,
+      rsvpCount: 128,
+      isActive: true,
+    },
+  ];
+
+  for (const ev of demoEvents) {
+    try {
+      await setDoc(doc(db, 'events', ev.id), {
+        ...ev,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `events/${ev.id}`);
+    }
   }
 
   return { coursesCreated: sampleCourses.length, code: demoCode };

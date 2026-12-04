@@ -24,10 +24,12 @@ import { handleFirestoreError, OperationType } from '../utils/firestoreError';
 import {
   ACADEMIC_LEVELS,
   clampStr,
+  deriveUsernameFromEmail,
   extractEmailDomain,
   FIELD_LIMITS,
   FUTMINNA_SCHOOLS,
   isDomainApproved,
+  sanitizeHandleInput,
 } from '../utils/validation';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
@@ -44,6 +46,7 @@ interface AuthOnboardingViewProps {
 interface PendingSignupProfile {
   role: UserRole;
   displayName: string;
+  username: string;
   school: string;
   department: string;
   currentLevel: string;
@@ -76,6 +79,7 @@ export const AuthOnboardingView: React.FC<AuthOnboardingViewProps> = ({
   // Shared Signup & Onboarding Profile Fields
   const [role, setRole] = useState<UserRole>('student');
   const [displayName, setDisplayName] = useState(firebaseUser?.displayName || '');
+  const [customUsername, setCustomUsername] = useState('');
   const [school, setSchool] = useState<string>(FUTMINNA_SCHOOLS[0]);
   const [department, setDepartment] = useState('Computer Science');
   const [currentLevel, setCurrentLevel] = useState<string>(ACADEMIC_LEVELS[0]);
@@ -86,6 +90,11 @@ export const AuthOnboardingView: React.FC<AuthOnboardingViewProps> = ({
   const [saving, setSaving] = useState(false);
   const [checkingVerify, setCheckingVerify] = useState(false);
   const [pendingProfile, setPendingProfile] = useState<PendingSignupProfile | null>(null);
+
+  const effectiveSourceEmail = firebaseUser?.email || email;
+  const computedUsername =
+    sanitizeHandleInput(customUsername) ||
+    deriveUsernameFromEmail(effectiveSourceEmail, displayName || firebaseUser?.displayName || undefined);
 
   const userEmail = firebaseUser?.email || '';
   const emailDomain = extractEmailDomain(userEmail);
@@ -120,12 +129,17 @@ export const AuthOnboardingView: React.FC<AuthOnboardingViewProps> = ({
     const contactPath = `users/${targetUser.uid}/private/contact`;
 
     try {
+      const cleanHandle =
+        sanitizeHandleInput(data.username) || deriveUsernameFromEmail(targetEmail, data.displayName);
       await setDoc(doc(db, 'users', targetUser.uid), {
         uid: targetUser.uid,
         displayName: clampStr(data.displayName, FIELD_LIMITS.displayName),
+        username: clampStr(cleanHandle, FIELD_LIMITS.username),
+        usernameLower: clampStr(cleanHandle.toLowerCase(), FIELD_LIMITS.username),
         emailDomain: clampStr(domain, FIELD_LIMITS.emailDomain),
         role: data.role,
         verified: data.role === 'student',
+        verifiedTick: false,
         suspended: false,
         muted: false,
         school: clampStr(data.school, FIELD_LIMITS.school),
@@ -134,6 +148,7 @@ export const AuthOnboardingView: React.FC<AuthOnboardingViewProps> = ({
           ? { currentLevel: clampStr(data.currentLevel, FIELD_LIMITS.currentLevel) }
           : {}),
         academicId: clampStr(data.academicId, FIELD_LIMITS.academicId),
+        bio: '',
         photoUrl: clampStr(targetUser.photoURL || '', 500),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -215,6 +230,7 @@ export const AuthOnboardingView: React.FC<AuthOnboardingViewProps> = ({
       const profileDraft: PendingSignupProfile = {
         role,
         displayName: cleanName,
+        username: computedUsername,
         school,
         department: clampStr(department, FIELD_LIMITS.department),
         currentLevel,
@@ -343,6 +359,7 @@ export const AuthOnboardingView: React.FC<AuthOnboardingViewProps> = ({
       await persistUserProfile(firebaseUser, {
         role,
         displayName: cleanName,
+        username: computedUsername,
         school,
         department,
         currentLevel,
@@ -532,7 +549,7 @@ export const AuthOnboardingView: React.FC<AuthOnboardingViewProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
                   <input
@@ -544,6 +561,24 @@ export const AuthOnboardingView: React.FC<AuthOnboardingViewProps> = ({
                     placeholder="Ibrahim Suleiman"
                     className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Campus @Username (from email)
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">
+                      @
+                    </span>
+                    <input
+                      type="text"
+                      maxLength={FIELD_LIMITS.username}
+                      value={customUsername}
+                      onChange={(e) => setCustomUsername(sanitizeHandleInput(e.target.value))}
+                      placeholder={deriveUsernameFromEmail(userEmail, displayName)}
+                      className="w-full pl-7 pr-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -732,14 +767,14 @@ export const AuthOnboardingView: React.FC<AuthOnboardingViewProps> = ({
               </div>
 
               <h1 className="text-3xl lg:text-4xl font-bold tracking-tight text-slate-900 leading-[1.12] [text-wrap:balance]">
-                Role-routed lectures, live check-ins, and course channels for FUTMINNA.
+                Where FUTMINNA academics meet campus life, tutorials, and live communities.
               </h1>
 
               <p className="text-base text-slate-600 leading-relaxed">
-                Sign up or log in with your institutional{' '}
-                <span className="font-mono text-sm text-slate-800">@futminna.edu.ng</span> email
-                and password or Google Workspace account to track academic levels, check into
-                lectures, and collaborate in class channels.
+                Sign up with your <span className="font-mono text-sm text-slate-800">@futminna.edu.ng</span>{' '}
+                email to get your campus <span className="font-mono text-sm text-slate-800">@username</span>,
+                follow verified pages like Campus Wave &amp; FUTMINNA IEEE, host peer tutorials, chat in
+                WhatsApp-style channels, and check into live lectures.
               </p>
             </div>
 
@@ -758,9 +793,9 @@ export const AuthOnboardingView: React.FC<AuthOnboardingViewProps> = ({
                 </div>
               )}
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-transparent p-5 text-white">
-                <p className="text-sm font-semibold">Academic Operations & Level Tracking</p>
+                <p className="text-sm font-semibold">Social Feed + Academic Portal</p>
                 <p className="text-xs text-slate-200 mt-0.5">
-                  FUTMINNA Email Enforcement · 4-Digit & QR Attendance · Google Workspace Sync
+                  Campus Feed · WhatsApp DMs &amp; Course Groups · Peer Tutorials · 4-Digit Check-In
                 </p>
               </div>
             </div>
@@ -922,11 +957,20 @@ export const AuthOnboardingView: React.FC<AuthOnboardingViewProps> = ({
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="name@futminna.edu.ng"
+                        placeholder="name@st.futminna.edu.ng"
                         className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
                       />
                     </div>
                   </div>
+
+                  {email.includes('@') && (
+                    <div className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-600">Your email-derived handle:</span>
+                      <span className="font-mono font-semibold text-emerald-800">
+                        @{computedUsername}
+                      </span>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -1053,41 +1097,41 @@ export const AuthOnboardingView: React.FC<AuthOnboardingViewProps> = ({
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 pt-4 border-t border-slate-200"
         >
           <div id="checkin" className="bg-white border border-slate-200 rounded-xl p-5 space-y-2">
-            <p className="text-xs font-medium text-emerald-800">01. Live Check-In</p>
-            <h2 className="text-base font-semibold text-slate-900">Timed 4-Digit & QR Attendance</h2>
+            <p className="text-xs font-medium text-emerald-800">01. Campus Feed</p>
+            <h2 className="text-base font-semibold text-slate-900">Announcements &amp; Pages</h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Lecturers open 15-minute attendance windows with hashed verification codes and live
-              rosters.
+              Follow peers and purple-ticked pages like Campus Wave &amp; FUTMINNA IEEE for campus
+              news and opportunities.
             </p>
           </div>
 
           <div id="channels" className="bg-white border border-slate-200 rounded-xl p-5 space-y-2">
-            <p className="text-xs font-medium text-emerald-800">02. Course Channels</p>
-            <h2 className="text-base font-semibold text-slate-900">Broadcast or Open Discussion</h2>
+            <p className="text-xs font-medium text-emerald-800">02. WhatsApp Chats</p>
+            <h2 className="text-base font-semibold text-slate-900">@Username DMs &amp; Groups</h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              WhatsApp-style course groups with pinned notices, lecture slides, and instant toggle
-              controls.
+              Look up classmates via email-derived @username handles for 1-on-1 DMs and course
+              broadcast groups.
             </p>
           </div>
 
           <div id="workspace" className="bg-white border border-slate-200 rounded-xl p-5 space-y-2">
-            <p className="text-xs font-medium text-emerald-800">03. Google Workspace</p>
-            <h2 className="text-base font-semibold text-slate-900">Calendar, Meet, Docs & Gmail</h2>
+            <p className="text-xs font-medium text-emerald-800">03. Live Check-In</p>
+            <h2 className="text-base font-semibold text-slate-900">Timed 4-Digit &amp; QR</h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Generate Meet lecture rooms, sync Calendar schedules, inspect Docs/Forms, and send
-              parent score alerts.
+              Lecturers open 15-minute attendance windows, post grades, and sync Google Meet &amp;
+              Calendar.
             </p>
           </div>
 
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2">
             <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-800">
               <ShieldCheck className="w-3.5 h-3.5" />
-              04. Level Progression
+              04. Events &amp; Tutorials
             </div>
-            <h2 className="text-base font-semibold text-slate-900">School & Level Tracking</h2>
+            <h2 className="text-base font-semibold text-slate-900">Host &amp; Level Up</h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Students track progression from 100 Level through graduation with verified school &
-              department records.
+              Students host peer study tutorials, organize events, apply for Pages, and track
+              progression across levels.
             </p>
           </div>
         </section>

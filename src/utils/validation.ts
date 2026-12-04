@@ -28,11 +28,51 @@ export function isDomainApproved(email: string | null | undefined, approvedDomai
   });
 }
 
+/**
+ * Generates an interactive campus @username by modifying the student/staff email local part.
+ * Example: enyiadiubt251133@st.futminna.edu.ng -> enyiadiubt251133
+ * Example: amina.abdullahi@st.futminna.edu.ng -> amina_abdullahi
+ */
+export function deriveUsernameFromEmail(email: string | null | undefined, fallbackName?: string): string {
+  const local = (email || '').split('@')[0] || fallbackName || 'futminna_user';
+  const normalized = local
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 28);
+  return normalized.length >= 3 ? normalized : `fut_${normalized || 'student'}`;
+}
+
+export function sanitizeHandleInput(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/^@+/, '')
+    .replace(/[^a-z0-9_]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 32);
+}
+
+export function isSafeHttpUrl(url: string | undefined | null): boolean {
+  if (!url) return false;
+  const trimmed = url.trim();
+  if (trimmed.startsWith('/src/assets/')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export const FIELD_LIMITS = {
   schoolName: 120,
   school: 120,
   activeTerm: 80,
   displayName: 100,
+  username: 32,
+  bio: 280,
   emailDomain: 100,
   department: 100,
   currentLevel: 32,
@@ -42,8 +82,15 @@ export const FIELD_LIMITS = {
   courseCode: 24,
   courseTitle: 140,
   venue: 120,
-  url: 400,
+  url: 500,
   messageText: 2000,
+  postText: 1500,
+  commentText: 600,
+  pageName: 80,
+  pageCategory: 60,
+  pageDescription: 400,
+  eventTitle: 140,
+  eventDescription: 1200,
   attachmentTitle: 160,
   topic: 160,
   assignmentTitle: 160,
@@ -74,4 +121,13 @@ export const ACADEMIC_LEVELS = [
   '400 Level',
   '500 Level',
   'Postgraduate',
+] as const;
+
+export const PAGE_CATEGORIES = [
+  'Media & Campus Radio',
+  'Tech & Engineering Society',
+  'Academic & Study Guild',
+  'Student Club & Community',
+  'Sports & Recreation',
+  'Faculty & Department',
 ] as const;

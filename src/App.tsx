@@ -1,7 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
-import { doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
-import { AdminPortal } from './components/AdminPortal';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+import { Lock } from 'lucide-react';
+import { AdminPortal, SUPER_ADMIN_EMAIL } from './components/AdminPortal';
 import { AuthOnboardingView } from './components/AuthOnboardingView';
 import { DemoWorkspace } from './components/DemoWorkspace';
 import { StaffPortal } from './components/StaffPortal';
@@ -21,15 +34,14 @@ import {
   WorkspaceActionConfirmation,
 } from './types/skoolgrid';
 import { handleFirestoreError, OperationType } from './utils/firestoreError';
+import { deriveUsernameFromEmail } from './utils/validation';
 
 const DEFAULT_SETTINGS: SchoolSettings = {
   schoolName: 'Federal University of Technology, Minna (FUTMINNA)',
   activeTerm: 'First Semester 2026/2027',
-  approvedDomains: ['futminna.edu.ng'],
+  approvedDomains: ['futminna.edu.ng', 'st.futminna.edu.ng'],
   updatedBy: 'system',
 };
-
-const BOOTSTRAPPED_ADMIN_EMAIL = 'danielenyia354@gmail.com';
 
 export default function App() {
   const [authReady, setAuthReady] = useState(false);
@@ -42,8 +54,8 @@ export default function App() {
   const [schoolSettings, setSchoolSettings] = useState<SchoolSettings>(DEFAULT_SETTINGS);
   const [demoMode, setDemoMode] = useState(false);
 
-  // Admin portal view toggle (admins can inspect Staff or Student portals too)
-  const [adminViewMode, setAdminViewMode] = useState<'admin' | 'staff' | 'student'>('admin');
+  // Admin portal view toggle (admins start in their personal portal and can open Admin Portal with password)
+  const [adminViewMode, setAdminViewMode] = useState<'admin' | 'staff' | 'student'>('student');
 
   // Workspace modals
   const [inspectorOpen, setInspectorOpen] = useState(false);
@@ -61,12 +73,13 @@ export default function App() {
       if (!user) {
         setUserProfile(null);
         setIsAdminUser(false);
+        setAdminViewMode('student');
       }
     });
     return () => unsub();
   }, []);
 
-  // Load admin status, school settings, and user profile once authenticated
+  // Load admin status (claiming any invite), school settings, and user profile once authenticated
   useEffect(() => {
     if (!firebaseUser) return;
 
@@ -74,14 +87,35 @@ export default function App() {
     setProfileLoading(true);
 
     const checkAdminAndSettings = async () => {
+      const userEmailLower = (firebaseUser.email || '').toLowerCase();
       let adminFlag =
-        firebaseUser.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL &&
-        firebaseUser.emailVerified;
+        userEmailLower === SUPER_ADMIN_EMAIL && firebaseUser.emailVerified;
 
-      if (!adminFlag) {
+      if (!adminFlag && firebaseUser.emailVerified) {
         try {
           const adminDoc = await getDoc(doc(db, 'admins', firebaseUser.uid));
-          if (adminDoc.exists()) adminFlag = true;
+          if (adminDoc.exists()) {
+            adminFlag = true;
+          } else if (userEmailLower) {
+            const inviteSnap = await getDocs(
+              query(collection(db, 'adminInvites'), where('email', '==', userEmailLower))
+            );
+            if (!inviteSnap.empty) {
+              const inv = inviteSnap.docs[0];
+              await setDoc(doc(db, 'admins', firebaseUser.uid), {
+                uid: firebaseUser.uid,
+                email: userEmailLower,
+                displayName:
+                  firebaseUser.displayName || userEmailLower.split('@')[0] || 'Campus Admin',
+                addedBy: (inv.data().addedBy as string) || firebaseUser.uid,
+                inviteId: inv.id,
+                level: 'admin',
+                createdAt: serverTimestamp(),
+              });
+              await deleteDoc(doc(db, 'adminInvites', inv.id));
+              adminFlag = true;
+            }
+          }
         } catch {
           adminFlag = false;
         }
@@ -125,7 +159,16 @@ export default function App() {
       doc(db, 'users', firebaseUser.uid),
       (snap) => {
         if (snap.exists()) {
-          setUserProfile(snap.data() as UserProfile);
+          const profile = snap.data() as UserProfile;
+          setUserProfile(profile);
+          if (!profile.username && firebaseUser.email) {
+            const derived = deriveUsernameFromEmail(firebaseUser.email, profile.displayName);
+            void updateDoc(doc(db, 'users', firebaseUser.uid), {
+              username: derived,
+              usernameLower: derived.toLowerCase(),
+              updatedAt: serverTimestamp(),
+            });
+          }
         } else {
           setUserProfile(null);
         }
@@ -161,6 +204,7 @@ export default function App() {
     setAccessToken(null);
     setUserProfile(null);
     setIsAdminUser(false);
+    setAdminViewMode('student');
   }, []);
 
   const handleInspectWorkspaceUrl = useCallback(
@@ -181,7 +225,7 @@ export default function App() {
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center space-y-2">
           <p className="text-base font-bold font-display text-slate-900">SKOOL GRID</p>
-          <p className="text-xs text-slate-500">Loading academic workspace...</p>
+          <p className="text-xs text-slate-500">Loading campus workspace...</p>
         </div>
       </div>
     );
@@ -218,14 +262,14 @@ export default function App() {
             <>
               <button
                 type="button"
-                onClick={() => setAdminViewMode('admin')}
+                onClick={() => setAdminViewMode('student')}
                 className={`whitespace-nowrap shrink-0 transition-colors ${
-                  adminViewMode === 'admin'
+                  adminViewMode === 'student'
                     ? 'text-emerald-800 font-semibold underline underline-offset-4'
                     : 'hover:text-slate-900'
                 }`}
               >
-                Admin Portal
+                Campus Portal
               </button>
               <button
                 type="button"
@@ -240,19 +284,20 @@ export default function App() {
               </button>
               <button
                 type="button"
-                onClick={() => setAdminViewMode('student')}
-                className={`whitespace-nowrap shrink-0 transition-colors ${
-                  adminViewMode === 'student'
-                    ? 'text-emerald-800 font-semibold underline underline-offset-4'
+                onClick={() => setAdminViewMode('admin')}
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+                  adminViewMode === 'admin'
+                    ? 'text-violet-700 font-semibold underline underline-offset-4'
                     : 'hover:text-slate-900'
                 }`}
               >
-                Student Portal
+                <Lock className="w-3.5 h-3.5" />
+                Admin Portal
               </button>
             </>
           ) : (
             <span className="text-slate-900 font-semibold whitespace-nowrap shrink-0">
-              {userProfile.role === 'staff' ? 'Staff Portal' : 'Student Portal'}
+              {userProfile.role === 'staff' ? 'Lecturer & Campus Portal' : 'Campus & Academic Portal'}
             </span>
           )}
 
@@ -283,6 +328,7 @@ export default function App() {
       <main className="flex-1">
         {activePortal === 'admin' && isAdminUser && (
           <AdminPortal
+            firebaseUser={firebaseUser}
             currentUser={userProfile}
             schoolSettings={schoolSettings}
             accessToken={accessToken}
@@ -306,6 +352,7 @@ export default function App() {
         {activePortal === 'student' && (
           <StudentPortal
             currentUser={userProfile}
+            isAdmin={isAdminUser}
             activeTerm={schoolSettings.activeTerm}
             accessToken={accessToken}
             onReconnectToken={handleReconnectToken}
